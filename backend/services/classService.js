@@ -10,6 +10,7 @@ import Result from "../Models/resultModel.js";
 import Schedule from "../Models/scheduleModel.js";
 import Student from "../Models/studentModel.js";
 import Teacher from "../Models/teacherModel.js";
+import { id as asId, text } from "../lib/input.js";
 
 const day = (date) => (date ? new Date(date).toISOString().slice(0, 10) : null);
 const addDays = (date, n) => {
@@ -98,7 +99,7 @@ async function findClass(id) {
 export async function list(user, { status } = {}) {
   const teacher = await teacherProfile(user);
   const filter = {};
-  if (status) filter.status = status;
+  if (status) filter.status = text(status, "status");
   if (teacher) filter.teacher_id = teacher._id;
   return viewsOf(await Class.find(filter).sort({ start_date: -1 }));
 }
@@ -110,7 +111,7 @@ export async function get(user, id) {
 }
 
 async function activeTeacher(teacherId) {
-  const teacher = await Teacher.findById(teacherId).populate("user_id", "is_active");
+  const teacher = await Teacher.findById(asId(teacherId)).populate("user_id", "is_active");
   if (!teacher) throw new AppError(404, "Teacher not found", "NOT_FOUND");
   if (!teacher.user_id?.is_active)
     throw new AppError(409, "This teacher account is deactivated", "TEACHER_INACTIVE");
@@ -118,7 +119,7 @@ async function activeTeacher(teacherId) {
 }
 
 export async function create({ level, shift, teacher_id, room, capacity, start_date }) {
-  const levelDoc = await Level.findOne({ code: level });
+  const levelDoc = await Level.findOne({ code: text(level, "level") });
   if (!levelDoc) throw new AppError(400, `Level ${level} does not exist. Run the seed first.`, "BAD_REQUEST");
   await activeTeacher(teacher_id);
 

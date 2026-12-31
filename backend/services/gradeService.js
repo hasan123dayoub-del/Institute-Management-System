@@ -7,6 +7,7 @@ import Schedule from "../Models/scheduleModel.js";
 import AppError from "../lib/AppError.js";
 import { endOfUtcDate, utcDateOnly } from "../lib/courseDates.js";
 import { lastSessionDate } from "../lib/sessions.js";
+import { text } from "../lib/input.js";
 
 export const MAX_SCORES = Object.freeze({ oral: 20, midterm: 30, final: 50 });
 export const GRADING_GRACE_DAYS = 3;
@@ -59,6 +60,7 @@ export const getClassGrades = async (classId) => {
 };
 
 export const recordClassGrades = async (classId, exam, grades) => {
+  exam = text(exam, "exam");
   const maxScore = MAX_SCORES[exam];
   if (!maxScore) throw new AppError(400, "Invalid exam type", "BAD_REQUEST");
   if (!Array.isArray(grades) || grades.length === 0)

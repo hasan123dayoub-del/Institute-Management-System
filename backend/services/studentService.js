@@ -10,6 +10,7 @@ import Student from "../Models/studentModel.js";
 import User from "../Models/userModel.js";
 import { viewOf as classViewOf } from "./classService.js";
 import { assertEmailFree, assertPassword } from "./userService.js";
+import { id as asId, text } from "../lib/input.js";
 
 const day = (date) => (date ? new Date(date).toISOString().slice(0, 10) : null);
 const shiftName = (shift) => (shift === "morning" ? "Morning" : "Evening");
@@ -63,7 +64,7 @@ async function findStudent(id) {
 
 export async function list({ status, level, shift } = {}) {
   const filter = {};
-  if (status) filter.status = status;
+  if (status) filter.status = text(status, "status");
   const students = await Student.find(filter).populate("user_id").populate("level_id").populate({ path: "class_id", populate: { path: "level_id" } });
 
   const counts = await Grade.aggregate([{ $group: { _id: "$student_id", count: { $sum: 1 } } }]);
@@ -88,12 +89,12 @@ export async function create(data) {
   const { full_name, email, phone, password, level, class_id } = data;
   assertPassword(password);
   await assertEmailFree(email);
-  const levelDoc = await Level.findOne({ code: level });
+  const levelDoc = await Level.findOne({ code: text(level, "level") });
   if (!levelDoc) throw new AppError(400, `Level ${level} does not exist`, "BAD_REQUEST");
 
   let cls = null;
   if (class_id) {
-    cls = await Class.findById(class_id);
+    cls = await Class.findById(asId(class_id));
     if (!cls) throw new AppError(404, "Class not found", "NOT_FOUND");
     if (!cls.level_id.equals(levelDoc._id)) throw new AppError(400, "The class is at a different level", "LEVEL_MISMATCH");
     if (cls.status === "finished") throw new AppError(409, "This class is finished", "FINISHED");
@@ -151,7 +152,7 @@ export async function update(id, data) {
 // Their grades follow them, so the whole change is one transaction.
 export async function move(id, classId) {
   const student = await findStudent(id);
-  const cls = await Class.findById(classId);
+  const cls = await Class.findById(asId(classId));
   if (!cls) throw new AppError(404, "Class not found", "NOT_FOUND");
   if (!["waiting", "active"].includes(student.status))
     throw new AppError(409, "This student cannot be placed in a class", "NOT_PLACEABLE");
