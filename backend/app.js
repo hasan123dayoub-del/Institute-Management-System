@@ -4,6 +4,8 @@ import routes from "./routers/index.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 const app = express();
+// Vercel sits in front of the API: trust its one proxy hop so req.ip (used by the rate limiter) is the client.
+app.set("trust proxy", 1);
 
 // CLIENT_ORIGIN can be a full URL or a bare host (Render's blueprint passes the dashboard host only).
 const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
