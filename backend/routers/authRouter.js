@@ -3,6 +3,7 @@ import { z } from "zod";
 import validate from "../middleware/validate.js";
 import authenticate from "../middleware/authenticate.js";
 import { login, me } from "../Controllers/authController.js";
+import { loginLimiter } from "../middleware/rateLimit.js";
 
 const router = Router();
 
@@ -11,7 +12,7 @@ const LoginInput = z.object({
   password: z.string().min(1),
 });
 
-router.post("/login", validate(LoginInput), login);
+router.post("/login", loginLimiter, validate(LoginInput), login);
 router.get("/me", authenticate, me);
 
 export default router;

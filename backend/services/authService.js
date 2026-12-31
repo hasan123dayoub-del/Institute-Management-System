@@ -2,6 +2,7 @@ import AppError from "../lib/AppError.js";
 import { sign } from "../lib/jwt.js";
 import { compare } from "../lib/password.js";
 import User from "../Models/userModel.js";
+import { text } from "../lib/input.js";
 
 const publicUser = ({ _id, full_name, email, phone, role }) => ({
   id: _id,
@@ -12,6 +13,9 @@ const publicUser = ({ _id, full_name, email, phone, role }) => ({
 });
 
 export async function login({ email, password }) {
+  // Strings only: an object such as { "$ne": null } must never reach the query.
+  email = text(email, "email");
+  password = text(password, "password");
   // password_hash is select:false, so it must be requested explicitly.
   const user = await User.findOne({ email }).select("+password_hash");
   const ok = user && (await compare(password, user.password_hash));

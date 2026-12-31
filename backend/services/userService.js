@@ -3,6 +3,7 @@
 import AppError from "../lib/AppError.js";
 import { hash, CAN_SET, MIN_LENGTH } from "../lib/password.js";
 import User from "../Models/userModel.js";
+import { text } from "../lib/input.js";
 
 export function assertPassword(password) {
   if (typeof password !== "string" || password.length < MIN_LENGTH)
@@ -14,7 +15,7 @@ export function assertPassword(password) {
 }
 
 export async function assertEmailFree(email, exceptUserId) {
-  const filter = { email };
+  const filter = { email: text(email, "email") };
   if (exceptUserId) filter._id = { $ne: exceptUserId };
   if (await User.exists(filter))
     throw new AppError(409, "This email is already in use", "EMAIL_TAKEN");

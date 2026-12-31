@@ -11,8 +11,12 @@ import schedulesRouter from "./schedulesRouter.js"; // P3
 import gradesRouter from "./gradesRouter.js"; // P3
 import resultsRouter from "./resultsRouter.js"; // P3
 import statsRouter from "./statsRouter.js"; // P3
+import { apiLimiter } from "../middleware/rateLimit.js";
 
 const router = Router();
+
+// One limiter for the whole API (login has a stricter one of its own).
+router.use(apiLimiter);
 
 // Public
 router.use("/auth", authRouter);

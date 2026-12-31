@@ -4,6 +4,7 @@ import Teacher from "../Models/teacherModel.js";
 import Level from "../Models/levelModel.js";
 import AppError from "../lib/AppError.js";
 import { lastSessionDate } from "../lib/sessions.js";
+import { id as asId, text } from "../lib/input.js";
 
 const getCourseEndDate = async (cls) => {
   const [level, schedules] = await Promise.all([
@@ -28,7 +29,7 @@ const assertNoClash = async ({ teacherId, classId, scheduleId, day, start_time, 
   const classIds = [...classes.map((cls) => cls._id), classId];
   const otherSchedules = await Schedule.find({
     class_id: { $in: classIds },
-    day,
+    day: text(day, "day"),
     ...(scheduleId && { _id: { $ne: scheduleId } }),
   }).select("start_time end_time");
 
@@ -41,6 +42,7 @@ const assertNoClash = async ({ teacherId, classId, scheduleId, day, start_time, 
 export const listSchedules = async (userId, classId) => {
   const teacher = await findTeacher(userId);
   if (classId) {
+    classId = asId(classId);
     const cls = await Class.findById(classId);
     if (!cls) throw new AppError(404, "Class not found", "NOT_FOUND");
     if (!cls.teacher_id.equals(teacher._id))
@@ -78,7 +80,7 @@ export const listSchedules = async (userId, classId) => {
 
 export const createSchedule = async (userId, { class_id, day, start_time, end_time }) => {
   const teacher = await findTeacher(userId);
-  const cls = await Class.findById(class_id);
+  const cls = await Class.findById(asId(class_id));
   if (!cls) throw new AppError(404, "Class not found", "NOT_FOUND");
   if (!cls.teacher_id.equals(teacher._id))
     throw new AppError(403, "This is not your class", "FORBIDDEN");
